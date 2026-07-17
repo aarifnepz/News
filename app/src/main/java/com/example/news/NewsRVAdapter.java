@@ -44,7 +44,7 @@ public class NewsRVAdapter extends RecyclerView.Adapter<NewsRVAdapter.ViewHolder
                 Intent i = new Intent(context,NewsDetailActivity.class);
                 i.putExtra("title",articles.getTitle());
                 i.putExtra("content",articles.getContent());
-                i.putExtra("Description",articles.getDescription());
+                i.putExtra("description",articles.getDescription());
                 i.putExtra("image",articles.getUrlToImage());
                 i.putExtra("url",articles.getUrl());
                 context.startActivity(i);
