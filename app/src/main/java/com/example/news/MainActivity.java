@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -23,10 +24,9 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class MainActivity extends AppCompatActivity implements CategoryRVAdapter.CategoryClickInterface{
 
-    //wqevTLlrF5vyrDJ5LmSXdmnb3rsilBotALNaxscZ
-
     private RecyclerView newsRV, categoryRV;
     private ProgressBar loadingPB;
+    private static final String BASE_URL = "https://newsapi.org/";
 
     private ArrayList<Articles> articlesArrayList;
     private ArrayList<CategoryRVModel> categoryRVModelArrayList;
@@ -68,9 +68,15 @@ public class MainActivity extends AppCompatActivity implements CategoryRVAdapter
     private void getNews(String category){
         loadingPB.setVisibility(View.VISIBLE);
         articlesArrayList.clear();
-        String categoryURL = "https://newsapi.org/v2/top-headlines?country=us&language=en&category=" + category + "&sortBy=publishedAt&apiKey=REMOVED_API_KEY";
-        String url = "https://newsapi.org/v2/top-headlines?country=us&language=en&sortBy=publishedAt&apiKey=REMOVED_API_KEY";
-        String BASE_URL = "https://newsapi.org/";
+        if (BuildConfig.NEWS_API_KEY.isEmpty()) {
+            loadingPB.setVisibility(View.GONE);
+            Toast.makeText(this, "Missing News API key. Add NEWS_API_KEY in gradle.properties.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String normalizedCategory = category.toLowerCase(Locale.US);
+        String categoryURL = "https://newsapi.org/v2/top-headlines?country=us&language=en&category=" + normalizedCategory + "&sortBy=publishedAt&apiKey=" + BuildConfig.NEWS_API_KEY;
+        String url = "https://newsapi.org/v2/top-headlines?country=us&language=en&sortBy=publishedAt&apiKey=" + BuildConfig.NEWS_API_KEY;
         Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl(BASE_URL)
                 .addConverterFactory(GsonConverterFactory.create())
@@ -87,8 +93,14 @@ public class MainActivity extends AppCompatActivity implements CategoryRVAdapter
         call.enqueue(new Callback<NewsModel>() {
             @Override
             public void onResponse(Call<NewsModel> call, Response<NewsModel> response) {
-                NewsModel newsModel = response.body();
                 loadingPB.setVisibility(View.GONE);
+                if (!response.isSuccessful() || response.body() == null || response.body().getArticles() == null) {
+                    Toast.makeText(MainActivity.this, "Unable to load news right now.", Toast.LENGTH_LONG).show();
+                    newsRVAdapter.notifyDataSetChanged();
+                    return;
+                }
+
+                NewsModel newsModel = response.body();
                 ArrayList<Articles> articles = newsModel.getArticles();
                 for(int i = 0; i< articles.size(); i++){
                     articlesArrayList.add(new Articles(articles.get(i).getTitle(),articles.get(i).getDescription(), articles.get(i).getUrlToImage(), articles.get(i).getUrl(), articles.get(i).getContent()));
@@ -99,6 +111,7 @@ public class MainActivity extends AppCompatActivity implements CategoryRVAdapter
 
             @Override
             public void onFailure(Call<NewsModel> call, Throwable throwable) {
+                loadingPB.setVisibility(View.GONE);
                 Toast.makeText(MainActivity.this,"Fail to get news", Toast.LENGTH_LONG).show();
             }
         });
